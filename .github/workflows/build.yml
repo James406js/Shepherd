@@ -16,8 +16,13 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Generate Android/Windows platform files without overwriting Shepherd
+      - name: Extract Shepherd source (if zipped) and generate Android/Windows files
         run: |
+          if [ -f "shepherd-flutter-src.zip" ]; then
+            echo "Found shepherd-flutter-src.zip — extracting..."
+            unzip -o shepherd-flutter-src.zip -x ".github/*" -d .
+          fi
+          ls -la
           cp -r lib /tmp/shepherd_lib
           cp pubspec.yaml /tmp/shepherd_pubspec.yaml
           flutter create . --project-name shepherd_studio --platforms=android,windows
@@ -25,6 +30,7 @@ jobs:
           cp -r /tmp/shepherd_lib lib
           cp /tmp/shepherd_pubspec.yaml pubspec.yaml
           grep -q "ShepherdApp" lib/main.dart
+          echo "Verified ShepherdApp is ready!"
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
