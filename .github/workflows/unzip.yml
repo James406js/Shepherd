@@ -21,7 +21,7 @@ jobs:
           shopt -s nullglob
           for z in *.zip; do
             echo "Extracting $z..."
-            unzip -o "$z" -d .
+            unzip -o "$z" -x ".github/*" -d .
             rm "$z"
           done
           git config user.name "github-actions[bot]"
