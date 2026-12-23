@@ -1,7 +1,8 @@
 name: Build Shepherd Android APK
+
 on:
   push:
-    branches: ["main"]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -9,20 +10,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Extract Shepherd source (if zipped) and generate Android/Windows files
+
+      - name: Extract Shepherd and generate Android/Windows files
         run: |
           if [ -f "shepherd-flutter-src.zip" ]; then
-            echo "Found shepherd-flutter-src.zip — extracting..."
             unzip -o shepherd-flutter-src.zip -x ".github/*" -d .
           fi
-          ls -la
+          rm -rf /tmp/shepherd_lib /tmp/shepherd_pubspec.yaml
           cp -r lib /tmp/shepherd_lib
           cp pubspec.yaml /tmp/shepherd_pubspec.yaml
           flutter create . --project-name shepherd_studio --platforms=android,windows
@@ -30,9 +33,48 @@ jobs:
           cp -r /tmp/shepherd_lib lib
           cp /tmp/shepherd_pubspec.yaml pubspec.yaml
           grep -q "ShepherdApp" lib/main.dart
-          echo "Verified ShepherdApp is ready!"
+
+      - name: Force compileSdk 36 for all Android plugins
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+
+          kts = Path("android/build.gradle.kts")
+          groovy = Path("android/build.gradle")
+
+          if kts.exists():
+              text = kts.read_text()
+              patch = '''subprojects {
+              afterEvaluate {
+                  (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)?.compileSdkVersion(36)
+              }
+          }
+          '''
+              marker = 'subprojects {\n    project.evaluationDependsOn(":app")'
+              if "compileSdkVersion(36)" not in text:
+                  text = text.replace(marker, patch + marker, 1) if marker in text else patch + "\n" + text
+                  kts.write_text(text)
+                  print("Patched android/build.gradle.kts")
+          elif groovy.exists():
+              text = groovy.read_text()
+              patch = '''subprojects {
+              afterEvaluate { project ->
+                  if (project.hasProperty("android")) {
+                      project.android.compileSdkVersion 36
+                  }
+              }
+          }
+          '''
+              marker = "subprojects {\n    project.evaluationDependsOn(':app')"
+              if "compileSdkVersion 36" not in text:
+                  text = text.replace(marker, patch + marker, 1) if marker in text else patch + "\n" + text
+                  groovy.write_text(text)
+                  print("Patched android/build.gradle")
+          EOF
+
       - run: flutter pub get
       - run: flutter build apk --release
+
       - uses: actions/upload-artifact@v4
         with:
           name: shepherd-android-apk
