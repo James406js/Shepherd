@@ -1,0 +1,10 @@
+{
+  "name": "Shepherd — Worship Studio",
+  "short_name": "Shepherd",
+  "description": "Offline-first monotone glassmorphism worship presentation app for Android & Desktop.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#f97316"
+}

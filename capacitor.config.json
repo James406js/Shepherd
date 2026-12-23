@@ -1,0 +1,6 @@
+{
+  "appId": "app.shepherd.studio",
+  "appName": "Shepherd",
+  "webDir": ".",
+  "server": { "androidScheme": "https" }
+}
